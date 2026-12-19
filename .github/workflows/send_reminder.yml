@@ -40,7 +40,23 @@ jobs:
     runs-on: ubuntu-latest
     if: inputs.task == 'ipad-photo' || inputs.task == 'both'
     steps:
+      - name: 检查是否15号或月底最后一天
+        id: check_date
+        run: |
+          TODAY=$(TZ='Asia/Shanghai' date '+%Y-%m-%d')
+          DAY=$(TZ='Asia/Shanghai' date '+%-d')
+          TOMORROW_DAY=$(TZ='Asia/Shanghai' date -d tomorrow '+%-d')
+
+          if [ "$DAY" -eq 15 ] || [ "$TOMORROW_DAY" -eq 1 ]; then
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+            echo "今天($TODAY)是15号或月底最后一天，准备发送提醒。"
+          else
+            echo "should_run=false" >> "$GITHUB_OUTPUT"
+            echo "今天($TODAY)既不是15号，也不是月底最后一天，跳过。"
+          fi
+
       - name: 发送 Pushover 通知
+        if: steps.check_date.outputs.should_run == 'true' || inputs.force == true
         env:
           PUSHOVER_TOKEN: ${{ secrets.PUSHOVER_TOKEN }}
           PUSHOVER_USER: ${{ secrets.PUSHOVER_USER }}
